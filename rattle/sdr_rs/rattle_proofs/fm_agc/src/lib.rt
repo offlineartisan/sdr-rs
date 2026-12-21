@@ -1,0 +1,68 @@
+#![targets("x86_64-linux")]
+#![total]
+
+use core::num::MaybeNan;
+
+#[inline]
+fn mn32(x: f32) -> MaybeNan<f32> {
+    MaybeNan::<f32>::new(x)
+}
+
+#[inline]
+fn to_f32(x: MaybeNan<f32>) -> f32 {
+    f32::from_bits(x.to_bits())
+}
+
+/// 3-tap quadrature FM discriminator matching `sdr::FMDemod<f32>::process` bit-for-bit (`0 ULP`).
+pub fn fm_demod_f32(x: &[[f32; 2]], d: &mut [[f32; 2]; 3], y: &mut [f32])
+    ensures size { length y.new ≡ length y.old }
+{
+    let n = if x.len() < y.len() { x.len() } else { y.len() };
+    let mut d0 = d[0];
+    let mut d1 = d[1];
+    let mut d2 = d[2];
+    let mut i: usize = 0;
+    while i < n {
+        d2 = d1;
+        d1 = d0;
+        d0 = x[i];
+        let d0re = mn32(d0[0]);
+        let d0im = mn32(d0[1]);
+        let d1re = mn32(d1[0]);
+        let d1im = mn32(d1[1]);
+        let d2re = mn32(d2[0]);
+        let d2im = mn32(d2[1]);
+        let top = d1re * (d0im - d2im) - d1im * (d0re - d2re);
+        let bottom = d1re * d1re + d1im * d1im;
+        let out = if bottom == mn32(0.0) { top } else { top / bottom };
+        y[i] = to_f32(out);
+        i += 1;
+    }
+    d[0] = d0;
+    d[1] = d1;
+    d[2] = d2;
+}
+
+/// Exact power accumulation for `sdr::agc<f32>`.
+pub fn agc_power_sum_f32(x: &[f32]) -> f32 {
+    let n = x.len();
+    let mut acc = mn32(0.0);
+    let mut i: usize = 0;
+    while i < n {
+        let v = mn32(x[i]);
+        acc = acc + v * v;
+        i += 1;
+    }
+    to_f32(acc)
+}
+
+#[test]
+fn test_fm_silence()
+    panics_only_if { ⊤ }
+{
+    let x = [[0.0f32, 0.0f32]; 8];
+    let mut d = [[0.0f32, 0.0f32]; 3];
+    let mut y = [1.0f32; 8];
+    fm_demod_f32(&x, &mut d, &mut y);
+    assert!(y[0] == 0.0 && y[7] == 0.0);
+}

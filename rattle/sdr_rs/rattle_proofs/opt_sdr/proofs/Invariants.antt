@@ -1,0 +1,45 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.sdr_opt_sdr.crate.given use opt_agc_power_sum_f32_ilp4-given, opt_cic_i16_q5_r16-given, opt_fir_f32_linear-given, opt_fir_i16_linear-given
+from RattleGenerated.Prelude use length, ◌-◌, ◌≤◌, ◌≡◌
+
+abbrev pub opt_fir_f32_linear {𝓁} : opt_fir_f32_linear-given {𝓁, _}
+opt_fir_f32_linear = record {
+  loop-o = λ now. (now.o ≤ now.nout) × (length now.y.old ≡ length now.args.y.old);
+  loop-o-measure = λ now. now.nout - now.o;
+  loop-k = λ now. now.k ≤ now.ntaps;
+  loop-k-measure = λ now. now.ntaps - now.k;
+  loop-o-2 = λ now. (now.o ≤ now.nout) × (length now.y.old ≡ length now.args.y.old);
+  loop-o-2-measure = λ now. now.nout - now.o;
+  loop-k-2 = λ now. now.k ≤ now.ntaps;
+  loop-k-2-measure = λ now. now.ntaps - now.k;
+}
+
+abbrev pub opt_fir_i16_linear {𝓁} : opt_fir_i16_linear-given {𝓁, _}
+opt_fir_i16_linear = record {
+  loop-o = λ now. (now.o ≤ now.nout) × (length now.y.old ≡ length now.args.y.old);
+  loop-o-measure = λ now. now.nout - now.o;
+  loop-k = λ now. now.k ≤ now.ntaps;
+  loop-k-measure = λ now. now.ntaps - now.k;
+  loop-o-2 = λ now. (now.o ≤ now.nout) × (length now.y.old ≡ length now.args.y.old);
+  loop-o-2-measure = λ now. now.nout - now.o;
+  loop-k-2 = λ now. now.k ≤ now.ntaps;
+  loop-k-2-measure = λ now. now.ntaps - now.k;
+}
+
+abbrev pub opt_cic_i16_q5_r16 {𝓁} : opt_cic_i16_q5_r16-given {𝓁, _}
+opt_cic_i16_q5_r16 = record {
+  loop-k = λ now. (now.k ≤ now.ylen) × (length now.y.old ≡ length now.args.y.old);
+  loop-k-measure = λ now. now.ylen - now.k;
+  loop-o = λ now. now.o ≤ 16;
+  loop-o-measure = λ now. 16 - now.o;
+}
+
+abbrev pub opt_agc_power_sum_f32_ilp4 {𝓁} : opt_agc_power_sum_f32_ilp4-given {𝓁, _}
+opt_agc_power_sum_f32_ilp4 = record {
+  loop-i = λ now. now.i ≤ now.n;
+  loop-i-measure = λ now. now.n - now.i;
+  loop-i-2 = λ now. now.i ≤ now.n;
+  loop-i-2-measure = λ now. now.n - now.i;
+}

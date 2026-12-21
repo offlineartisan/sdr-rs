@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "sdr_fm_agc",
+    visibility = ["//sdr_rs:__subpackages__"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "sdr_fm_agc_test",
+    crate = ":sdr_fm_agc",
+)

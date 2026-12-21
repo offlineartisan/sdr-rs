@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+APP="$ROOT/dsp_flow/sdr_rs/gedk_app"
+PROTO="$ROOT/prototypes"
+
+echo "=== [1/5] Bazel proof & unit tests (0 axioms, --nocache_test_results) ==="
+! grep -rnE '^\s*(pub\s+)?(axiom|postulate)\b|\b(sorry|admit|unproved)\b|proved\s*=\s*False' "$PROTO/sdr_rs/"
+(cd "$PROTO" && bazel test //sdr_rs/... --nocache_test_results)
+(cd "$PROTO" && bazel build //sdr_rs:sdr_bridge //sdr_rs:libsdr_rs_rattle.so)
+
+echo "=== [2/5] cargo fmt --check ==="
+(cd "$APP" && cargo fmt --check)
+
+echo "=== [3/5] cargo test --offline --release (zero-Rattle pure Rust) ==="
+(cd "$APP" && cargo test --offline --release)
+
+echo "=== [4/5] cargo test --offline --release --features rattle ==="
+(cd "$APP" && cargo test --offline --release --features rattle)
+
+echo "=== [5/5] Parity across every SDR_RS_RATTLE selector ==="
+for sel in rust downconvert cic fm agc all opt; do
+    echo "  -> SDR_RS_RATTLE=$sel"
+    (cd "$APP" && SDR_RS_RATTLE="$sel" cargo test --offline --release --features rattle --test oracle_parity)
+done
+
+echo "=== ALL SDR_RS CHECKS PASSED ==="

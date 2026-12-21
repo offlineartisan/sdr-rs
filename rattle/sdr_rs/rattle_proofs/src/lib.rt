@@ -1,0 +1,54 @@
+#![targets("x86_64-linux")]
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_downconvert_fs4(x: &[u16], y: &mut [[i16; 2]]) {
+    sdr_downconvert_cic::downconvert_fs4(x, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_cic_i16_q5(
+    x: &[i16],
+    r: usize,
+    gain_shift: usize,
+    intg: &mut [i32; 5],
+    comb: &mut [i32; 6],
+    y: &mut [i16],
+) -> usize {
+    sdr_downconvert_cic::cic_i16_q5(x, r, gain_shift, intg, comb, y)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_fm_demod_f32(x: &[[f32; 2]], d: &mut [[f32; 2]; 3], y: &mut [f32]) {
+    sdr_fm_agc::fm_demod_f32(x, d, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_agc_power_sum_f32(x: &[f32]) -> f32 {
+    sdr_fm_agc::agc_power_sum_f32(x)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_opt_fir_f32_linear(hist: &[f64], taps: &[f64], decimate: usize, y: &mut [f32]) {
+    sdr_opt_sdr::opt_fir_f32_linear(hist, taps, decimate, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_opt_fir_i16_linear(hist: &[i32], taps: &[i32], decimate: usize, y: &mut [i16]) {
+    sdr_opt_sdr::opt_fir_i16_linear(hist, taps, decimate, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_opt_cic_i16_q5_r16(
+    x: &[i16],
+    gain_shift: usize,
+    intg: &mut [i32; 5],
+    comb: &mut [i32; 6],
+    y: &mut [i16],
+) -> usize {
+    sdr_opt_sdr::opt_cic_i16_q5_r16(x, gain_shift, intg, comb, y)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sdr_opt_agc_power_sum_f32_ilp4(x: &[f32]) -> f32 {
+    sdr_opt_sdr::opt_agc_power_sum_f32_ilp4(x)
+}

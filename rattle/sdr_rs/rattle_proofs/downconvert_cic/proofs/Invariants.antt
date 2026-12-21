@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.sdr_downconvert_cic.crate.given use cic_i16_q5-given, downconvert_fs4-given
+from RattleGenerated.Prelude use length, ◌-◌, ◌≤◌, ◌≡◌
+
+abbrev pub downconvert_fs4 {𝓁} : downconvert_fs4-given {𝓁, _}
+downconvert_fs4 = record {
+  loop-q = λ now. (now.q ≤ now.quads) × (length now.y.old ≡ length now.args.y.old);
+  loop-q-measure = λ now. now.quads - now.q;
+}
+
+abbrev pub cic_i16_q5 {𝓁} : cic_i16_q5-given {𝓁, _}
+cic_i16_q5 = record {
+  loop-k = λ now. (now.k ≤ now.ylen) × (length now.y.old ≡ length now.args.y.old);
+  loop-k-measure = λ now. now.ylen - now.k;
+  loop-o = λ now. now.o ≤ now.r;
+  loop-o-measure = λ now. now.r - now.o;
+}

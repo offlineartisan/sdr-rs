@@ -1,0 +1,876 @@
+{
+  "crate": "sdr",
+  "upstream_repo": "https://github.com/adamgreig/sdr-rs",
+  "upstream_version": "0.7.0",
+  "upstream_commit": "dcbca587309573107178ab890d324bd62f7cf552",
+  "base_seed_hex": "0x5eed5d2020260001",
+  "prng": "splitmix64",
+  "endianness": "little-endian",
+  "complex_layout": "interleaved [re, im]",
+  "regimes": {
+    "A": "exact 0 LSB integer arithmetic",
+    "B+C": "0 ULP bit-exact IEEE-754 + IsFinite/NotNan check where non-singular"
+  },
+  "cases": [
+    {
+      "name": "dc_rep",
+      "subsystem": "downconverter",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260100",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_rep.bin", "type": "u16", "count": 1024, "bytes": 2048, "sha256": "2409a8106217cc3d93f71197c8377efdd76c173d0eb5c91d82202b2a7e9f80dd"}
+      ],
+      "output": {"path": "golden/dc_rep.bin", "type": "IQ<i16>", "count": 1024, "bytes": 4096, "sha256": "130ce24e7a63106c974e24f1309a47c2731912fbfd0fc2354135af40b9d12a34"},
+      "all_finite": null,
+      "notes": "12-bit masked Fs/4 + multi-tone offset around 2048"
+    },
+    {
+      "name": "dc_impulse",
+      "subsystem": "downconverter",
+      "scenario": "impulse",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_impulse.bin", "type": "u16", "count": 64, "bytes": 128, "sha256": "5ddda61bc09a5978aba28bf94b8f1bfc4fc6f12635d2c331a70ed3b15c455f5e"}
+      ],
+      "output": {"path": "golden/dc_impulse.bin", "type": "IQ<i16>", "count": 64, "bytes": 256, "sha256": "5fbe8a9e106d0c75318082daa51eb1eab55d4a5694e54f4617049ae2550cf051"},
+      "all_finite": null,
+      "notes": "midpoint 2048 with +full-scale impulse at idx 0 and -full-scale at idx 5"
+    },
+    {
+      "name": "dc_silence_mid",
+      "subsystem": "downconverter",
+      "scenario": "silence",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_silence_mid.bin", "type": "u16", "count": 64, "bytes": 128, "sha256": "95001729761c51b76ba72d9c6e08f60d7380465f03da8bf5fc214c1b8b1bf787"}
+      ],
+      "output": {"path": "golden/dc_silence_mid.bin", "type": "IQ<i16>", "count": 64, "bytes": 256, "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"},
+      "all_finite": null,
+      "notes": "constant midpoint 2048 (zero-centered silence -> all IQ(0,0))"
+    },
+    {
+      "name": "dc_silence_zero",
+      "subsystem": "downconverter",
+      "scenario": "silence",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_silence_zero.bin", "type": "u16", "count": 64, "bytes": 128, "sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca"}
+      ],
+      "output": {"path": "golden/dc_silence_zero.bin", "type": "IQ<i16>", "count": 64, "bytes": 256, "sha256": "eccf02a61c30cbba58384a92b5734666015909ad02093fa7b9e577bedb0f32ff"},
+      "all_finite": null,
+      "notes": "all-zero raw u16 (DC=-2048 mixed to Fs/4)"
+    },
+    {
+      "name": "dc_extreme",
+      "subsystem": "downconverter",
+      "scenario": "extreme",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_extreme.bin", "type": "u16", "count": 64, "bytes": 128, "sha256": "48c40e0273c638b8fd41cd748563368466c90d1ff944b9f017ebee6c72d55e7f"}
+      ],
+      "output": {"path": "golden/dc_extreme.bin", "type": "IQ<i16>", "count": 64, "bytes": 256, "sha256": "adb4a73056c7ead76557677dda660ee07a69f96dbb508568e81743be70b2808a"},
+      "all_finite": null,
+      "notes": "full-scale 0/4095 and upper-4-bit masking patterns"
+    },
+    {
+      "name": "dc_long",
+      "subsystem": "downconverter",
+      "scenario": "long",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260104",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/dc_long.bin", "type": "u16", "count": 65536, "bytes": 131072, "sha256": "86639e0f9ea5a4f06c1f43b4f436bad468686d96e24e8395110f7072d20c74ea"}
+      ],
+      "output": {"path": "golden/dc_long.bin", "type": "IQ<i16>", "count": 65536, "bytes": 262144, "sha256": "6ae39f4cbf6c634bd92ac3450fca4aafe3a1d76171723a60fd7200e536b50b42"},
+      "all_finite": null,
+      "notes": "65536-sample multi-tone + noise with upper 4 bits populated"
+    },
+    {
+      "name": "cic_i16_rep",
+      "subsystem": "cic",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260200",
+      "params": {"q": 5, "r": 8, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_i16_rep.bin", "type": "i16", "count": 1024, "bytes": 2048, "sha256": "d739abfdded663abb096eb6ccfa1373d20e7068ff597fe77991bc912cc5c6d62"}
+      ],
+      "output": {"path": "golden/cic_i16_rep.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "a37c1ea57e83d99c298fdf2cba883d980882f804cf9241bcfffff145480bbbd4"},
+      "all_finite": null,
+      "notes": "12-bit signed multi-tone decimated by 8"
+    },
+    {
+      "name": "cic_i16_impulse",
+      "subsystem": "cic",
+      "scenario": "impulse",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"q": 5, "r": 8, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_i16_impulse.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "36ff88f22c890b42da517ead82260aad4713d7e183b51494871ee55dcf3ef9a9"}
+      ],
+      "output": {"path": "golden/cic_i16_impulse.bin", "type": "i16", "count": 16, "bytes": 32, "sha256": "9bb6c8ebe168ce99c7b507396d5a24f941e7cd150ec94bbd5b4e491898a17450"},
+      "all_finite": null,
+      "notes": "impulse 2047 at idx 0"
+    },
+    {
+      "name": "cic_i16_silence",
+      "subsystem": "cic",
+      "scenario": "silence",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"q": 5, "r": 8, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_i16_silence.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"}
+      ],
+      "output": {"path": "golden/cic_i16_silence.bin", "type": "i16", "count": 16, "bytes": 32, "sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"},
+      "all_finite": null,
+      "notes": "all-zero silence"
+    },
+    {
+      "name": "cic_i16_extreme",
+      "subsystem": "cic",
+      "scenario": "extreme",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"q": 5, "r": 8, "bw": 16},
+      "inputs": [
+        {"path": "inputs/cic_i16_extreme.bin", "type": "i16", "count": 256, "bytes": 512, "sha256": "892671361cd00dc1772f3822e1183ac08ed4bf52b53c640b5b2c01d95a896e5a"}
+      ],
+      "output": {"path": "golden/cic_i16_extreme.bin", "type": "i16", "count": 32, "bytes": 64, "sha256": "9e9e9ed919f55a6978ffcba539ae14d46ec1661ccde602e432df663ebb678289"},
+      "all_finite": null,
+      "notes": "full-scale i16::MAX and i16::MIN step + alternating"
+    },
+    {
+      "name": "cic_i16_long",
+      "subsystem": "cic",
+      "scenario": "long",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260204",
+      "params": {"q": 5, "r": 16, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_i16_long.bin", "type": "i16", "count": 65536, "bytes": 131072, "sha256": "1e426a3c9f77d90d188218651b4f00711cc740325f5bd13e3488dd3a6ce8814a"}
+      ],
+      "output": {"path": "golden/cic_i16_long.bin", "type": "i16", "count": 4096, "bytes": 8192, "sha256": "4738f333eb98f5783eb1cc65a3e8e24ba202529ab636ad8c7b6e3eecc5c0f67c"},
+      "all_finite": null,
+      "notes": "65536-sample 12-bit multi-tone, q=5 r=16"
+    },
+    {
+      "name": "cic_ci16_rep",
+      "subsystem": "cic",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260207",
+      "params": {"q": 5, "r": 16, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_ci16_rep.bin", "type": "IQ<i16>", "count": 1024, "bytes": 4096, "sha256": "e194b39388cd33eea29a4d23a466850030292253794bdc1d7629ac39bec9845c"}
+      ],
+      "output": {"path": "golden/cic_ci16_rep.bin", "type": "IQ<i16>", "count": 64, "bytes": 256, "sha256": "6996c54c3c75d60dc6c7b2166d84cc4196450b1dc051f21f1508cefdd59747a4"},
+      "all_finite": null,
+      "notes": "complex IQ<i16> 12-bit multi-tone, q=5 r=16"
+    },
+    {
+      "name": "cic_ci16_long",
+      "subsystem": "cic",
+      "scenario": "long",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260206",
+      "params": {"q": 5, "r": 16, "bw": 12},
+      "inputs": [
+        {"path": "inputs/cic_ci16_long.bin", "type": "IQ<i16>", "count": 65536, "bytes": 262144, "sha256": "f33cfa044e41841778572c0569b54045662aa0c94d3b7542ddc4be21a3d93d2b"}
+      ],
+      "output": {"path": "golden/cic_ci16_long.bin", "type": "IQ<i16>", "count": 4096, "bytes": 16384, "sha256": "bf2d4033e71af62abba4ed95952f9fce2bf0fd0f34234fb680eefeb9be22dca7"},
+      "all_finite": null,
+      "notes": "65536-sample complex IQ<i16> 12-bit multi-tone, q=5 r=16"
+    },
+    {
+      "name": "cic_i32_rep",
+      "subsystem": "cic",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260209",
+      "params": {"q": 2, "r": 4, "bw": 20},
+      "inputs": [
+        {"path": "inputs/cic_i32_rep.bin", "type": "i32", "count": 1024, "bytes": 4096, "sha256": "95892a63b3f6bd64c0939d1943dbbf1b06301b6b68f3b90587de2798c1259186"}
+      ],
+      "output": {"path": "golden/cic_i32_rep.bin", "type": "i32", "count": 256, "bytes": 1024, "sha256": "e7510333377d921c2f23f32bb7bee2544e5d48862ab7020ae14820ea8720326b"},
+      "all_finite": null,
+      "notes": "i32 scalar multi-tone, q=2 r=4 bw=20"
+    },
+    {
+      "name": "fir_design_ciccomp63_f64",
+      "subsystem": "fir",
+      "scenario": "design",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"ctor": "cic_compensator", "n_taps": 63, "q": 5, "r": 16, "decimate": 2},
+      "inputs": [
+      ],
+      "output": {"path": "golden/fir_design_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"},
+      "all_finite": true,
+      "notes": "FIR::<f32>::cic_compensator(63, 5, 16, 2).taps()"
+    },
+    {
+      "name": "fir_design_lowpass31_f64",
+      "subsystem": "fir",
+      "scenario": "design",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"ctor": "lowpass", "n_taps": 31, "cutoff": 0.2},
+      "inputs": [
+      ],
+      "output": {"path": "golden/fir_design_lowpass31_f64.bin", "type": "f64", "count": 31, "bytes": 248, "sha256": "4605a99b0a3fe1648673e58e4af1e2e94a62c916305e4886982060f45dc61bac"},
+      "all_finite": true,
+      "notes": "FIR::<f32>::lowpass(31, 0.2).taps()"
+    },
+    {
+      "name": "fir_design_rcf_f64",
+      "subsystem": "fir",
+      "scenario": "design",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"ctor": "from_rcf", "b": 0.5, "t": 5, "w": 3},
+      "inputs": [
+      ],
+      "output": {"path": "golden/fir_design_rcf_f64.bin", "type": "f64", "count": 31, "bytes": 248, "sha256": "7c104cf1f584c96b9aa7aefec05005698e0aa9f2b6f87fc76df0591fc6cf8dcd"},
+      "all_finite": true,
+      "notes": "FIR::<f32>::from_rcf(0.5, 5, 3).taps()"
+    },
+    {
+      "name": "fir_design_firwin2_31_f64",
+      "subsystem": "fir",
+      "scenario": "design",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"fn": "firwin2", "n_taps": 31, "passband_bins": 128},
+      "inputs": [
+      ],
+      "output": {"path": "golden/fir_design_firwin2_31_f64.bin", "type": "f64", "count": 31, "bytes": 248, "sha256": "e03039c3ba798eb55f3b9a419e05e1b458b69e5327fac9a00e7734c965320485"},
+      "all_finite": true,
+      "notes": "firwin2(31, gains) with 128 ones then 384 zeros"
+    },
+    {
+      "name": "fir_f32_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260300",
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_f32_rep.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "02602efc87372fd01761cd8d43513d4b7490bfc6c1937d460c6af351233a32a6"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_f32_rep.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "ad66b6fb58140a2574e22e05b4f77ca1a39f47fc039e4b882ca110c5cf73ec2c"},
+      "all_finite": true,
+      "notes": "real f32 FIR dec=1"
+    },
+    {
+      "name": "fir_f32_impulse",
+      "subsystem": "fir",
+      "scenario": "impulse",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_f32_impulse.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "3c563f14ae18c17c9365324c2fd265ee96251a3448d5ae43e0fee1474cd5233c"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_f32_impulse.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "39397e5139aab87956aa90dfd9de03c673c29f79abecf367a4781abfb2c96ca2"},
+      "all_finite": true,
+      "notes": "real f32 impulse response"
+    },
+    {
+      "name": "fir_f32_silence",
+      "subsystem": "fir",
+      "scenario": "silence",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_f32_silence.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_f32_silence.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"},
+      "all_finite": true,
+      "notes": "real f32 all-zeros"
+    },
+    {
+      "name": "fir_f32_extreme",
+      "subsystem": "fir",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_f32_extreme.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "5eb4ccea544a4561ff079c2ad5c3d474057b3173422bd590155745f21469b5a3"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_f32_extreme.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "8e5915b62ef74f0f7fd7119f022e28e7c81c43e425a05f6beb058906b8037d94"},
+      "all_finite": true,
+      "notes": "real f32 full-scale finite + subnormal + -0.0"
+    },
+    {
+      "name": "fir_f32_long",
+      "subsystem": "fir",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260304",
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_f32_long.bin", "type": "f32", "count": 65536, "bytes": 262144, "sha256": "64ed2c639316654a9518f50437c84f29ea06620aa44d9840f3a1f6563d54561f"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_f32_long.bin", "type": "f32", "count": 65536, "bytes": 262144, "sha256": "7359f320489074538b1b64ea9f0448567201f3ef27decf88071189a7e52e32ba"},
+      "all_finite": true,
+      "notes": "65536-sample real f32 FIR dec=1"
+    },
+    {
+      "name": "fir_dec2_f32_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260300",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_f32_rep.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "02602efc87372fd01761cd8d43513d4b7490bfc6c1937d460c6af351233a32a6"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_f32_rep.bin", "type": "f32", "count": 512, "bytes": 2048, "sha256": "3ea20e0c7bbdb4dd29f6af7b93bd22268e956b1ded9c007f0b2c5e8db986bb2c"},
+      "all_finite": true,
+      "notes": "real f32 FIR dec=2"
+    },
+    {
+      "name": "fir_dec2_f32_impulse",
+      "subsystem": "fir",
+      "scenario": "impulse",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_f32_impulse.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "3c563f14ae18c17c9365324c2fd265ee96251a3448d5ae43e0fee1474cd5233c"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_f32_impulse.bin", "type": "f32", "count": 64, "bytes": 256, "sha256": "3154bdf3ea67c52ae13565616d979df2770850d0c705d099502a5df561adc363"},
+      "all_finite": true,
+      "notes": "real f32 impulse dec=2"
+    },
+    {
+      "name": "fir_dec2_f32_silence",
+      "subsystem": "fir",
+      "scenario": "silence",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_f32_silence.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_f32_silence.bin", "type": "f32", "count": 64, "bytes": 256, "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"},
+      "all_finite": true,
+      "notes": "real f32 silence dec=2"
+    },
+    {
+      "name": "fir_dec2_f32_extreme",
+      "subsystem": "fir",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_f32_extreme.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "5eb4ccea544a4561ff079c2ad5c3d474057b3173422bd590155745f21469b5a3"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_f32_extreme.bin", "type": "f32", "count": 64, "bytes": 256, "sha256": "21f0357b529bde1d597c79bf6b851ed4f358b5aa80d28db10be1d1295655642f"},
+      "all_finite": true,
+      "notes": "real f32 extreme dec=2"
+    },
+    {
+      "name": "fir_dec2_f32_long",
+      "subsystem": "fir",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260304",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_f32_long.bin", "type": "f32", "count": 65536, "bytes": 262144, "sha256": "64ed2c639316654a9518f50437c84f29ea06620aa44d9840f3a1f6563d54561f"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_f32_long.bin", "type": "f32", "count": 32768, "bytes": 131072, "sha256": "7758e115863829317c484f5ade6b1b169b98aa8d09258bb19768049bc6ef7d27"},
+      "all_finite": true,
+      "notes": "65536-sample real f32 FIR dec=2"
+    },
+    {
+      "name": "fir_cf32_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260310",
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_cf32_rep.bin", "type": "IQ<f32>", "count": 1024, "bytes": 8192, "sha256": "3cb4073e64eb09d6e2c6f3a7bb45acacce39d3b9ebad8d5012614e3edb24562f"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_cf32_rep.bin", "type": "IQ<f32>", "count": 1024, "bytes": 8192, "sha256": "67a3ad27f546321eabc83ad3acabdc0b23260df568e6c97a4d47bc97f2c4fc1e"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> FIR dec=1"
+    },
+    {
+      "name": "fir_cf32_impulse",
+      "subsystem": "fir",
+      "scenario": "impulse",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_cf32_impulse.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "cf0ae5342b2ee50fcaf0272ed3d77325fb0dfccdcc82f8e143a3b3715cffefee"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_cf32_impulse.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "30832c15d584a7c503ffb7515ceff1baba274311698012837fa5cd41a1427f2d"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> impulse (1,-1)"
+    },
+    {
+      "name": "fir_cf32_silence",
+      "subsystem": "fir",
+      "scenario": "silence",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_cf32_silence.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_cf32_silence.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> all-zeros"
+    },
+    {
+      "name": "fir_cf32_extreme",
+      "subsystem": "fir",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_cf32_extreme.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "70a82ef24c40790b57724a6ffc971a8518761dc9709150975e60ebe28853f41b"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_cf32_extreme.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "0b5121892eb812d8b8ad4df5ed6715500ea322712f3498c527425f0c37ed1bd8"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> full-scale finite + subnormal + -0.0"
+    },
+    {
+      "name": "fir_cf32_long",
+      "subsystem": "fir",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260314",
+      "params": {"n_taps": 63, "decimate": 1, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_cf32_long.bin", "type": "IQ<f32>", "count": 65536, "bytes": 524288, "sha256": "b2cec5da958ddca7323a158e2252dca11ab28d5dcff8806a830eb1688e163ade"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_cf32_long.bin", "type": "IQ<f32>", "count": 65536, "bytes": 524288, "sha256": "8780d4a2c12837edd95f3904743f1ca428a535b64e7af10abe8e1d0cdf54fe90"},
+      "all_finite": true,
+      "notes": "65536-sample complex IQ<f32> FIR dec=1"
+    },
+    {
+      "name": "fir_dec2_cf32_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260310",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_cf32_rep.bin", "type": "IQ<f32>", "count": 1024, "bytes": 8192, "sha256": "3cb4073e64eb09d6e2c6f3a7bb45acacce39d3b9ebad8d5012614e3edb24562f"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_cf32_rep.bin", "type": "IQ<f32>", "count": 512, "bytes": 4096, "sha256": "553fa3ab84ddda8914a683620344b955ad292378c1d91b4b705ffe867ea08554"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> FIR dec=2"
+    },
+    {
+      "name": "fir_dec2_cf32_long",
+      "subsystem": "fir",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260314",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_cf32_long.bin", "type": "IQ<f32>", "count": 65536, "bytes": 524288, "sha256": "b2cec5da958ddca7323a158e2252dca11ab28d5dcff8806a830eb1688e163ade"},
+        {"path": "inputs/fir_taps_ciccomp63_f64.bin", "type": "f64", "count": 63, "bytes": 504, "sha256": "2558d5df75e9cacb57fa23e508af621c7109cd61893a4795a90143f78919cb4f"}
+      ],
+      "output": {"path": "golden/fir_dec2_cf32_long.bin", "type": "IQ<f32>", "count": 32768, "bytes": 262144, "sha256": "596bcc8dc39450fbbca0a20712669961c7d536992cb7baa358ab79f6cdf5095b"},
+      "all_finite": true,
+      "notes": "65536-sample complex IQ<f32> FIR dec=2"
+    },
+    {
+      "name": "fir_dec2_i16_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260320",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_i16_rep.bin", "type": "i16", "count": 1024, "bytes": 2048, "sha256": "5cc6e0f0b34d4221b0de401434913c0fabcb8f29dede1136c185b1e00db8f2f0"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_i16_rep.bin", "type": "i16", "count": 512, "bytes": 1024, "sha256": "d0bfd3201224e67c0ac8bafe5a3da1033912dc2d4cabf4462cb681bf42574001"},
+      "all_finite": null,
+      "notes": "fixed-point i16 FIR dec=2"
+    },
+    {
+      "name": "fir_dec2_i16_impulse",
+      "subsystem": "fir",
+      "scenario": "impulse",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_i16_impulse.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "c18754e6bd3b306c56f92e9bf6a979329176a5567ffefeb8c75e6e536899ab7a"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_i16_impulse.bin", "type": "i16", "count": 64, "bytes": 128, "sha256": "6c034c83d7a34875c33cf994489bbe93c56567c9c2e7f7ce01e8d106ee1d0259"},
+      "all_finite": null,
+      "notes": "fixed-point i16 impulse i16::MAX"
+    },
+    {
+      "name": "fir_dec2_i16_silence",
+      "subsystem": "fir",
+      "scenario": "silence",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_i16_silence.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_i16_silence.bin", "type": "i16", "count": 64, "bytes": 128, "sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca"},
+      "all_finite": null,
+      "notes": "fixed-point i16 silence"
+    },
+    {
+      "name": "fir_dec2_i16_extreme",
+      "subsystem": "fir",
+      "scenario": "extreme",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_i16_extreme.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "d01ba7b4ed87ff08cf1f5784253cc39f84e1cf648d9b93a173780b8c9387dae6"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_i16_extreme.bin", "type": "i16", "count": 64, "bytes": 128, "sha256": "e276b77cdf49e7639de2202d93449584d7401649a37f4422f8f933baa7b636de"},
+      "all_finite": null,
+      "notes": "fixed-point i16 full-scale MAX/MIN"
+    },
+    {
+      "name": "fir_dec2_i16_long",
+      "subsystem": "fir",
+      "scenario": "long",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260324",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_i16_long.bin", "type": "i16", "count": 65536, "bytes": 131072, "sha256": "ce83a8b3b441da75858829136e3a8322dd3e56fa0ddf9d3bcb3183631abaa7cd"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_i16_long.bin", "type": "i16", "count": 32768, "bytes": 65536, "sha256": "d2f2d4150629a3a6822b6a968c32fbabe0368894e0320dada7d6b42fe6b1e68b"},
+      "all_finite": null,
+      "notes": "65536-sample fixed-point i16 FIR dec=2"
+    },
+    {
+      "name": "fir_dec2_ci16_rep",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260327",
+      "params": {"n_taps": 63, "decimate": 2, "interpolate": 1},
+      "inputs": [
+        {"path": "inputs/fir_dec2_ci16_rep.bin", "type": "IQ<i16>", "count": 1024, "bytes": 4096, "sha256": "e5bfca1f9bc4a0300c8a086d6b01605f70268f877e4962b492cfbc318639f384"},
+        {"path": "inputs/fir_taps_ciccomp63_i32.bin", "type": "i32", "count": 63, "bytes": 252, "sha256": "a1fb0f4915009a6022982385283838ee75e079cb957dc3ea3d778637579b6bb9"}
+      ],
+      "output": {"path": "golden/fir_dec2_ci16_rep.bin", "type": "IQ<i16>", "count": 512, "bytes": 2048, "sha256": "3171a814e0ec8350e0117cb93357c354f2857cc602b395a3973730c061e423a4"},
+      "all_finite": null,
+      "notes": "complex fixed-point IQ<i16> FIR dec=2"
+    },
+    {
+      "name": "fir_resamp_stream_f32",
+      "subsystem": "fir",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260330",
+      "params": {"n_taps": 21, "decimate": 2, "interpolate": 3, "chunks": [101, 203, 307, 413]},
+      "inputs": [
+        {"path": "inputs/fir_resamp_stream_f32.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "83e923f1d70a2350f81b6f01857efb9a6f74a3cfa51c0a6383fd6ee9e093eb6a"},
+        {"path": "inputs/fir_taps_resamp21_f64.bin", "type": "f64", "count": 21, "bytes": 168, "sha256": "8048d0e0112eddffe089c787fd4c2f21bf4ce96c7221123826854e95c0ba1640"}
+      ],
+      "output": {"path": "golden/fir_resamp_stream_f32.bin", "type": "f32", "count": 1536, "bytes": 6144, "sha256": "6bbdc71a0f575d2ab2fd45e993ec70bb2369d00fd1a000e6240fb94613e1ed1e"},
+      "all_finite": true,
+      "notes": "polyphase rational resampler (3/2) across 4 uneven chunks testing leftover state"
+    },
+    {
+      "name": "fm_f32_rep",
+      "subsystem": "fm",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260400",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f32_rep.bin", "type": "IQ<f32>", "count": 1024, "bytes": 8192, "sha256": "8a97db1ea9a87d63135176ecf212304b2d61275b25c19390d0f6bf1c4777c379"}
+      ],
+      "output": {"path": "golden/fm_f32_rep.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "534527706337c24c79c4c784402cb5dd6d3bac14f66a08e16e021ccb7216ae2b"},
+      "all_finite": true,
+      "notes": "continuous-phase wideband FM IQ<f32> with envelope variation"
+    },
+    {
+      "name": "fm_f32_impulse",
+      "subsystem": "fm",
+      "scenario": "impulse",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f32_impulse.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "712d888f96ae5ab40525ecb4884e6f42d4c50861b80d109f7f5dd147e21387fd"}
+      ],
+      "output": {"path": "golden/fm_f32_impulse.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "49d0bab9f2d3a4494c5bac7a1d93747330b4131ecd5c2a9d2f617186261250eb"},
+      "all_finite": true,
+      "notes": "complex impulse (1,0),(0,1) then zeros; tests bottom==0 branch"
+    },
+    {
+      "name": "fm_f32_silence",
+      "subsystem": "fm",
+      "scenario": "silence",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f32_silence.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"}
+      ],
+      "output": {"path": "golden/fm_f32_silence.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"},
+      "all_finite": true,
+      "notes": "all-zero IQ<f32>; exercises bottom==0 branch"
+    },
+    {
+      "name": "fm_f32_extreme",
+      "subsystem": "fm",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f32_extreme.bin", "type": "IQ<f32>", "count": 128, "bytes": 1024, "sha256": "8eb055abb043f471448affdea41327602207b059b9fcb6a57dceb36912d5fe82"}
+      ],
+      "output": {"path": "golden/fm_f32_extreme.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "6bf2501273140525ef92c43db83cb424c8bd093450d2fb2a327912a428093392"},
+      "all_finite": true,
+      "notes": "finite extremes 1e-25 (underflow bottom->0), 1e-18, 1.0, 1e15, zero gaps, -0.0"
+    },
+    {
+      "name": "fm_f32_long",
+      "subsystem": "fm",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260404",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f32_long.bin", "type": "IQ<f32>", "count": 65536, "bytes": 524288, "sha256": "f532efa112226c5429b900c9cb2b69d8b657f0dd72a2075af84a92ff5b8772c6"}
+      ],
+      "output": {"path": "golden/fm_f32_long.bin", "type": "f32", "count": 65536, "bytes": 262144, "sha256": "94a534339f5bb78014dac4857bf428844ce1a44408ccaa5de1c4b91cb85ca0a1"},
+      "all_finite": true,
+      "notes": "65536-sample continuous-phase wideband FM IQ<f32>"
+    },
+    {
+      "name": "fm_f64_rep",
+      "subsystem": "fm",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260407",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_f64_rep.bin", "type": "IQ<f64>", "count": 1024, "bytes": 16384, "sha256": "573591038aa2699dfee219f4dd2fb1c29f72b14b0ffac7d93b3e8ceece389c8d"}
+      ],
+      "output": {"path": "golden/fm_f64_rep.bin", "type": "f64", "count": 1024, "bytes": 8192, "sha256": "6a039e0e2b175ed918fb004371d8433db0c41db96bed053f8941d85df3bd5066"},
+      "all_finite": true,
+      "notes": "continuous-phase wideband FM IQ<f64>"
+    },
+    {
+      "name": "fm_i16_rep",
+      "subsystem": "fm",
+      "scenario": "representative",
+      "regime": "A",
+      "seed_hex": "0x5eed5d2020260406",
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_i16_rep.bin", "type": "IQ<i16>", "count": 1024, "bytes": 4096, "sha256": "a916f4ce62337c5fe158cbd3a7bc711c48f79eca3b53bb2cf1e0a547182fbb89"}
+      ],
+      "output": {"path": "golden/fm_i16_rep.bin", "type": "i16", "count": 1024, "bytes": 2048, "sha256": "0144e055fe5c47327749455b407f98607f3487c71dac38fc575634c152031893"},
+      "all_finite": null,
+      "notes": "fixed-point FM IQ<i16> amplitude 16000"
+    },
+    {
+      "name": "fm_i16_extreme",
+      "subsystem": "fm",
+      "scenario": "extreme",
+      "regime": "A",
+      "seed_hex": null,
+      "params": {},
+      "inputs": [
+        {"path": "inputs/fm_i16_extreme.bin", "type": "IQ<i16>", "count": 128, "bytes": 512, "sha256": "e03bf70f916a206b3d74a194b44b57d518273c3bad19476280742804ff0f157c"}
+      ],
+      "output": {"path": "golden/fm_i16_extreme.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "c08260bc4c91d3c869b95bf273b8b0d044dfb8c9b87bbe1db59cff2ec2e2c6af"},
+      "all_finite": null,
+      "notes": "max-magnitude IQ<i16> keeping d1.re^2 + d1.im^2 <= i32::MAX, plus zero/tiny"
+    },
+    {
+      "name": "agc_f32_rep",
+      "subsystem": "agc",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260500",
+      "params": {"a": 0.5, "r": 0.25},
+      "inputs": [
+        {"path": "inputs/agc_f32_rep.bin", "type": "f32", "count": 1024, "bytes": 4096, "sha256": "4dbfd70d3af0ef82f58c000f3ecabe8ab7e7eb208ae7313f225ddeba1c385993"}
+      ],
+      "output": {"path": "golden/agc_f32_rep.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "292bc2b14e1df2d0fd30ca95e37ccc572785a92f5a1dea2cc38edadd24fd2549"},
+      "all_finite": true,
+      "notes": "real f32 multi-tone block gain"
+    },
+    {
+      "name": "agc_f32_impulse",
+      "subsystem": "agc",
+      "scenario": "impulse",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"a": 0.5, "r": 1.0},
+      "inputs": [
+        {"path": "inputs/agc_f32_impulse.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "3c563f14ae18c17c9365324c2fd265ee96251a3448d5ae43e0fee1474cd5233c"}
+      ],
+      "output": {"path": "golden/agc_f32_impulse.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "37d71cffd1acf714a62eecfc96f2d4a80a693450b398fa8e7c103528dc24dfe3"},
+      "all_finite": true,
+      "notes": "unit impulse in 128 zeros"
+    },
+    {
+      "name": "agc_f32_silence",
+      "subsystem": "agc",
+      "scenario": "silence",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"a": 0.5, "r": 1.0},
+      "inputs": [
+        {"path": "inputs/agc_f32_silence.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "076a27c79e5ace2a3d47f9dd2e83e4ff6ea8872b3c2218f66c92b89b55f36560"}
+      ],
+      "output": {"path": "golden/agc_f32_silence.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "d7173dd8a9e81deded3f2e4719ef149effbd21afd81da9d10ed50b5dff69a708"},
+      "all_finite": false,
+      "notes": "all-zeros silence; upstream literally yields +inf via log10(0.0)"
+    },
+    {
+      "name": "agc_f32_extreme",
+      "subsystem": "agc",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"a": 0.25, "r": 1.0},
+      "inputs": [
+        {"path": "inputs/agc_f32_extreme.bin", "type": "f32", "count": 128, "bytes": 512, "sha256": "6f1c1a043bb0c0e08f974b1abefa7a40696e66e6cda794c990ca4da685f9b347"}
+      ],
+      "output": {"path": "golden/agc_f32_extreme.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "910174af83a7e85df7982c193ecf7497561aed352ff67d5a15ac97fe0d5323d5"},
+      "all_finite": true,
+      "notes": "extreme finite amplitudes +-1e15, +-1.0, +-1e-15 without power overflow"
+    },
+    {
+      "name": "agc_f32_long",
+      "subsystem": "agc",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260504",
+      "params": {"a": 0.3, "r": 0.5},
+      "inputs": [
+        {"path": "inputs/agc_f32_long.bin", "type": "f32", "count": 65536, "bytes": 262144, "sha256": "888d104dd047fa4fd6669531290b8991d3a769068288bb9b029dabf13f3b006c"}
+      ],
+      "output": {"path": "golden/agc_f32_long.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "258e23a5a669ddc8c3d1d8d315e1eed09ececf7569b7e8f4edffa916d40aa2be"},
+      "all_finite": true,
+      "notes": "65536-sample real f32 multi-tone block gain"
+    },
+    {
+      "name": "agc_cf32_rep",
+      "subsystem": "agc",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260507",
+      "params": {"a": 0.5, "r": 0.25},
+      "inputs": [
+        {"path": "inputs/agc_cf32_rep.bin", "type": "IQ<f32>", "count": 1024, "bytes": 8192, "sha256": "7d2d077db15750b4a0f78a29b82d6f1790c7792ed029095b3914b51aef02e973"}
+      ],
+      "output": {"path": "golden/agc_cf32_rep.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "ad2cf68b0fdcee27207c9030f2da90f5cd9de410328293808791c592e10614ce"},
+      "all_finite": true,
+      "notes": "complex IQ<f32> multi-tone block gain"
+    },
+    {
+      "name": "agc_cf32_long",
+      "subsystem": "agc",
+      "scenario": "long",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260506",
+      "params": {"a": 0.3, "r": 0.5},
+      "inputs": [
+        {"path": "inputs/agc_cf32_long.bin", "type": "IQ<f32>", "count": 65536, "bytes": 524288, "sha256": "81a39d60932567139f738f314014abe2cb627b4e41af55356c1dd72579d7384d"}
+      ],
+      "output": {"path": "golden/agc_cf32_long.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "87ec8dc380c3ec6d013f71ae5859caad222b21eca6570e5eb959871f1fd0b62d"},
+      "all_finite": true,
+      "notes": "65536-sample complex IQ<f32> multi-tone block gain"
+    },
+    {
+      "name": "agc_i16_rep",
+      "subsystem": "agc",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260509",
+      "params": {"a": 0.5, "r": 0.25},
+      "inputs": [
+        {"path": "inputs/agc_i16_rep.bin", "type": "i16", "count": 1024, "bytes": 2048, "sha256": "1db6435bb01742492dac383b03efefd3aec256ab54f9984e137d4af06a2497e3"}
+      ],
+      "output": {"path": "golden/agc_i16_rep.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "1bd03f3977bd04d54fa45671e7db09cff6ed53b582c2b860521e76bb59f7d4bb"},
+      "all_finite": true,
+      "notes": "i16 multi-tone block gain"
+    },
+    {
+      "name": "agc_ci16_rep",
+      "subsystem": "agc",
+      "scenario": "representative",
+      "regime": "B+C",
+      "seed_hex": "0x5eed5d2020260508",
+      "params": {"a": 0.5, "r": 0.25},
+      "inputs": [
+        {"path": "inputs/agc_ci16_rep.bin", "type": "IQ<i16>", "count": 1024, "bytes": 4096, "sha256": "01a349abc6c2a588ecea39adce51b70ac253a5d117f13c2d1302926926f04e24"}
+      ],
+      "output": {"path": "golden/agc_ci16_rep.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "d0a66e6324b6ecda8e5492e7f387be312d0ba169afedf0d05638064a799db659"},
+      "all_finite": true,
+      "notes": "IQ<i16> multi-tone block gain"
+    },
+    {
+      "name": "agc_i16_extreme",
+      "subsystem": "agc",
+      "scenario": "extreme",
+      "regime": "B+C",
+      "seed_hex": null,
+      "params": {"a": 1.0, "r": 1.0},
+      "inputs": [
+        {"path": "inputs/agc_i16_extreme.bin", "type": "i16", "count": 128, "bytes": 256, "sha256": "dc650b2f6f98120e073b7d3eb7c188d6c590f39f9e254ba58e46050644470422"}
+      ],
+      "output": {"path": "golden/agc_i16_extreme.bin", "type": "f32", "count": 1, "bytes": 4, "sha256": "b3b0fb9b8a7c066b4ee99034a345d6ac03c275e96d592f424e650ee493271169"},
+      "all_finite": true,
+      "notes": "alternating full-scale i16::MAX and i16::MIN"
+    }
+  ]
+}

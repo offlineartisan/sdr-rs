@@ -1,0 +1,25 @@
+{
+  "library": "sdr_rs",
+  "seed": 6400040633089,
+  "rounds": 41,
+  "workloads": [
+    {"workload": "downconverter_65k", "variant": "gedk-rust-orig", "median_us": 26.580, "p99_us": 334.630, "min_us": 23.755},
+    {"workload": "downconverter_65k", "variant": "gedk-rattle-opt", "median_us": 40.757, "p99_us": 56.406, "min_us": 34.895},
+    {"workload": "downconverter_65k", "variant": "gedk-rust-backport", "median_us": 28.414, "p99_us": 179.568, "min_us": 24.837},
+    {"workload": "cic_i16_q5_r16_65k", "variant": "gedk-rust-orig", "median_us": 204.596, "p99_us": 980.939, "min_us": 186.862},
+    {"workload": "cic_i16_q5_r16_65k", "variant": "gedk-rattle-opt", "median_us": 93.857, "p99_us": 153.129, "min_us": 85.371},
+    {"workload": "cic_i16_q5_r16_65k", "variant": "gedk-rust-backport", "median_us": 52.799, "p99_us": 693.747, "min_us": 46.238},
+    {"workload": "fir_f32_63t_65k", "variant": "gedk-rust-orig", "median_us": 9212.475, "p99_us": 53283.447, "min_us": 7356.607},
+    {"workload": "fir_f32_63t_65k", "variant": "gedk-rattle-opt", "median_us": 1646.123, "p99_us": 5726.424, "min_us": 1206.154},
+    {"workload": "fir_f32_63t_65k", "variant": "gedk-rust-backport", "median_us": 1718.910, "p99_us": 7965.404, "min_us": 1045.361},
+    {"workload": "fir_dec2_i16_63t_65k", "variant": "gedk-rust-orig", "median_us": 1786.097, "p99_us": 4725.207, "min_us": 1114.992},
+    {"workload": "fir_dec2_i16_63t_65k", "variant": "gedk-rattle-opt", "median_us": 379.786, "p99_us": 40052.817, "min_us": 230.986},
+    {"workload": "fir_dec2_i16_63t_65k", "variant": "gedk-rust-backport", "median_us": 1068.935, "p99_us": 7363.921, "min_us": 816.699},
+    {"workload": "fm_demod_f32_65k", "variant": "gedk-rust-orig", "median_us": 159.240, "p99_us": 2037.070, "min_us": 150.183},
+    {"workload": "fm_demod_f32_65k", "variant": "gedk-rattle-opt", "median_us": 124.926, "p99_us": 189.367, "min_us": 104.998},
+    {"workload": "fm_demod_f32_65k", "variant": "gedk-rust-backport", "median_us": 160.322, "p99_us": 220.135, "min_us": 150.143},
+    {"workload": "agc_f32_65k", "variant": "gedk-rust-orig", "median_us": 44.133, "p99_us": 54.223, "min_us": 42.720},
+    {"workload": "agc_f32_65k", "variant": "gedk-rattle-opt", "median_us": 45.987, "p99_us": 52.910, "min_us": 44.273},
+    {"workload": "agc_f32_65k", "variant": "gedk-rust-backport", "median_us": 45.927, "p99_us": 302.130, "min_us": 44.433}
+  ]
+}

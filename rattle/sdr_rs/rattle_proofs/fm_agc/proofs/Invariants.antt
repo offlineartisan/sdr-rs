@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.sdr_fm_agc.crate.given use agc_power_sum_f32-given, fm_demod_f32-given
+from RattleGenerated.Prelude use length, ◌-◌, ◌≤◌, ◌≡◌
+
+abbrev pub fm_demod_f32 {𝓁} : fm_demod_f32-given {𝓁, _}
+fm_demod_f32 = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.y.old ≡ length now.args.y.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub agc_power_sum_f32 {𝓁} : agc_power_sum_f32-given {𝓁, _}
+agc_power_sum_f32 = record {
+  loop-i = λ now. now.i ≤ now.n;
+  loop-i-measure = λ now. now.n - now.i;
+}

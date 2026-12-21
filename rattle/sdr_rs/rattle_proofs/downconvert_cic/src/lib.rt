@@ -1,0 +1,138 @@
+#![targets("x86_64-linux")]
+#![total]
+
+/// Exact 12-bit Fs/4 real-to-IQ downconverter.
+/// Maps 4-sample blocks [s0, s1, s2, s3] (masked to 0..=4095, zero-centered at 2048)
+/// by multiplying with the exact period-4 complex exponential [1, -j, -1, +j].
+pub fn downconvert_fs4(x: &[u16], y: &mut [[i16; 2]])
+    ensures size { length y.new ≡ length y.old }
+{
+    let n = if x.len() < y.len() { x.len() } else { y.len() };
+    let quads = n / 4;
+    let mut q: usize = 0;
+    while q < quads {
+        let base = q * 4;
+        let s0 = ((x[base] & 0x0FFFu16) as i16) - 2048i16;
+        let s1 = 2048i16 - ((x[base + 1] & 0x0FFFu16) as i16);
+        let s2 = 2048i16 - ((x[base + 2] & 0x0FFFu16) as i16);
+        let s3 = ((x[base + 3] & 0x0FFFu16) as i16) - 2048i16;
+        y[base] = [s0, 0i16];
+        y[base + 1] = [0i16, s1];
+        y[base + 2] = [s2, 0i16];
+        y[base + 3] = [0i16, s3];
+        q += 1;
+    }
+}
+
+#[inline(always)]
+fn trunc_i16(v: i32) -> i16 {
+    let low = v & 0xFFFF;
+    if low >= 32768 {
+        (low - 65536) as i16
+    } else {
+        low as i16
+    }
+}
+
+/// 5th-order Hogenauer CIC decimator on `i16` samples using two's-complement wrapping `i32`
+/// integrators and combs.
+pub fn cic_i16_q5(
+    x: &[i16],
+    r: usize,
+    gain_shift: usize,
+    intg: &mut [i32; 5],
+    comb: &mut [i32; 6],
+    y: &mut [i16],
+) -> usize
+    ensures size { length y.new ≡ length y.old }
+    ensures written { result ≤ length y.old }
+{
+    if r == 0 || gain_shift >= 32 {
+        return 0;
+    }
+    let max_out = x.len() / r;
+    let ylen = if max_out < y.len() { max_out } else { y.len() };
+    let shift = gain_shift as u32;
+    let mut i0 = intg[0];
+    let mut i1 = intg[1];
+    let mut i2 = intg[2];
+    let mut i3 = intg[3];
+    let mut i4 = intg[4];
+    let mut c0 = comb[0];
+    let mut c1 = comb[1];
+    let mut c2 = comb[2];
+    let mut c3 = comb[3];
+    let mut c4 = comb[4];
+    let mut c5 = comb[5];
+
+    let mut k: usize = 0;
+    while k < ylen {
+        let base = k * r;
+        let mut o: usize = 0;
+        while o < r {
+            i0 = i0.wrapping_add(x[base + o] as i32);
+            i1 = i1.wrapping_add(i0);
+            i2 = i2.wrapping_add(i1);
+            i3 = i3.wrapping_add(i2);
+            i4 = i4.wrapping_add(i3);
+            o += 1;
+        }
+        // Comb stages in reverse order (exact match to upstream CIC::process).
+        c5 = i4.wrapping_sub(c0).wrapping_sub(c1).wrapping_sub(c2).wrapping_sub(c3).wrapping_sub(c4);
+        c4 = i4.wrapping_sub(c0).wrapping_sub(c1).wrapping_sub(c2).wrapping_sub(c3);
+        c3 = i4.wrapping_sub(c0).wrapping_sub(c1).wrapping_sub(c2);
+        c2 = i4.wrapping_sub(c0).wrapping_sub(c1);
+        c1 = i4.wrapping_sub(c0);
+        c0 = i4;
+        y[k] = trunc_i16(c5 >> shift);
+        k += 1;
+    }
+
+    intg[0] = i0;
+    intg[1] = i1;
+    intg[2] = i2;
+    intg[3] = i3;
+    intg[4] = i4;
+    comb[0] = c0;
+    comb[1] = c1;
+    comb[2] = c2;
+    comb[3] = c3;
+    comb[4] = c4;
+    comb[5] = c5;
+    ylen
+}
+
+#[test]
+fn test_downconvert_fs4()
+    panics_only_if { ⊤ }
+{
+    let x = [2049u16, 2047, 2050, 2046, 2051, 2045, 2052, 2044];
+    let mut y = [[0i16; 2]; 8];
+    downconvert_fs4(&x, &mut y);
+    assert_eq!(y[0], [1, 0]);
+    assert_eq!(y[1], [0, 1]);
+    assert_eq!(y[2], [-2, 0]);
+    assert_eq!(y[3], [0, -2]);
+    assert_eq!(y[4], [3, 0]);
+    assert_eq!(y[5], [0, 3]);
+    assert_eq!(y[6], [-4, 0]);
+    assert_eq!(y[7], [0, -4]);
+}
+
+#[test]
+fn test_cic_q5_r8()
+    panics_only_if { ⊤ }
+{
+    let x: [i16; 64] = [
+        2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4,
+        2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4,
+        2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4,
+        2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4, 2, 4, 6, 4,
+    ];
+    let mut intg = [0i32; 5];
+    let mut comb = [0i32; 6];
+    let mut y = [0i16; 8];
+    let written = cic_i16_q5(&x, 8, 15, &mut intg, &mut comb, &mut y);
+    assert_eq!(written, 8);
+    assert_eq!(y, [0, 1, 3, 3, 4, 4, 4, 4]);
+}
