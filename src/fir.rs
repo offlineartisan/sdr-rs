@@ -109,6 +109,178 @@ pub struct FIR<T: SampleType> {
     leftover: usize,
     decimate: usize,
     interpolate: usize,
+    hist: Vec<T::AccType>,
+}
+
+/// Process a contiguous linear-history block for `interpolate == 1, decimate == 1`.
+/// Computes 16 outputs per tap load in exact left-to-right tap order (`0 ULP` / `0 LSB`).
+#[inline(always)]
+fn fir_block_unit_impl<T: SampleType>(
+    hist: &[T::AccType],
+    taps: &[T::TapType],
+    y: &mut [T],
+    gain: T::TapType,
+) {
+    let ntaps = taps.len();
+    let ylen = y.len();
+    assert!(ntaps > 0);
+    assert!(hist.len() >= ylen + ntaps - 1);
+
+    let hist_p = hist.as_ptr();
+    let tap_p = taps.as_ptr();
+    let out_p = y.as_mut_ptr();
+
+    let mut o = 0usize;
+    while o + 16 <= ylen {
+        let mut acc = [T::AccType::zero(); 16];
+        let base = o + ntaps - 1;
+        for k in 0..ntaps {
+            unsafe {
+                let tp = tap_p.add(k);
+                let hp = hist_p.add(base - k);
+                for (lane, a) in acc.iter_mut().enumerate() {
+                    T::accumulate(a, hp.add(lane), tp);
+                }
+            }
+        }
+        for (lane, &a) in acc.iter().enumerate() {
+            unsafe {
+                T::output(a, out_p.add(o + lane), gain);
+            }
+        }
+        o += 16;
+    }
+
+    while o + 4 <= ylen {
+        let mut acc = [T::AccType::zero(); 4];
+        let base = o + ntaps - 1;
+        for k in 0..ntaps {
+            unsafe {
+                let tp = tap_p.add(k);
+                let hp = hist_p.add(base - k);
+                for (lane, a) in acc.iter_mut().enumerate() {
+                    T::accumulate(a, hp.add(lane), tp);
+                }
+            }
+        }
+        for (lane, &a) in acc.iter().enumerate() {
+            unsafe {
+                T::output(a, out_p.add(o + lane), gain);
+            }
+        }
+        o += 4;
+    }
+
+    while o < ylen {
+        let mut acc = T::AccType::zero();
+        let base = o + ntaps - 1;
+        for k in 0..ntaps {
+            unsafe {
+                T::accumulate(&mut acc, hist_p.add(base - k), tap_p.add(k));
+            }
+        }
+        unsafe {
+            T::output(acc, out_p.add(o), gain);
+        }
+        o += 1;
+    }
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn fir_block_unit_avx2<T: SampleType>(
+    hist: &[T::AccType],
+    taps: &[T::TapType],
+    y: &mut [T],
+    gain: T::TapType,
+) {
+    fir_block_unit_impl(hist, taps, y, gain);
+}
+
+#[inline]
+fn fir_block_unit<T: SampleType>(
+    hist: &[T::AccType],
+    taps: &[T::TapType],
+    y: &mut [T],
+    gain: T::TapType,
+) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            unsafe {
+                fir_block_unit_avx2(hist, taps, y, gain);
+            }
+            return;
+        }
+    }
+    fir_block_unit_impl(hist, taps, y, gain);
+}
+
+/// Process a contiguous linear-history block for `interpolate == 1, decimate > 1`.
+/// Computes 4 outputs per tap load in exact left-to-right tap order (`0 ULP` / `0 LSB`).
+#[inline]
+fn fir_block_decimate<T: SampleType>(
+    hist: &[T::AccType],
+    taps: &[T::TapType],
+    decimate: usize,
+    y: &mut [T],
+    gain: T::TapType,
+) {
+    let ntaps = taps.len();
+    let ylen = y.len();
+    assert!(ntaps > 0 && decimate > 0);
+    if ylen == 0 {
+        return;
+    }
+    assert!(hist.len() >= (ylen - 1) * decimate + ntaps);
+
+    let hist_p = hist.as_ptr();
+    let tap_p = taps.as_ptr();
+    let out_p = y.as_mut_ptr();
+    let dec2 = decimate * 2;
+    let dec3 = decimate * 3;
+
+    let mut o = 0usize;
+    while o + 4 <= ylen {
+        let mut a0 = T::AccType::zero();
+        let mut a1 = T::AccType::zero();
+        let mut a2 = T::AccType::zero();
+        let mut a3 = T::AccType::zero();
+        let b0 = o * decimate + ntaps - 1;
+        let b1 = b0 + decimate;
+        let b2 = b0 + dec2;
+        let b3 = b0 + dec3;
+        for k in 0..ntaps {
+            unsafe {
+                let tp = tap_p.add(k);
+                T::accumulate(&mut a0, hist_p.add(b0 - k), tp);
+                T::accumulate(&mut a1, hist_p.add(b1 - k), tp);
+                T::accumulate(&mut a2, hist_p.add(b2 - k), tp);
+                T::accumulate(&mut a3, hist_p.add(b3 - k), tp);
+            }
+        }
+        unsafe {
+            T::output(a0, out_p.add(o), gain);
+            T::output(a1, out_p.add(o + 1), gain);
+            T::output(a2, out_p.add(o + 2), gain);
+            T::output(a3, out_p.add(o + 3), gain);
+        }
+        o += 4;
+    }
+
+    while o < ylen {
+        let mut acc = T::AccType::zero();
+        let b0 = o * decimate + ntaps - 1;
+        for k in 0..ntaps {
+            unsafe {
+                T::accumulate(&mut acc, hist_p.add(b0 - k), tap_p.add(k));
+            }
+        }
+        unsafe {
+            T::output(acc, out_p.add(o), gain);
+        }
+        o += 1;
+    }
 }
 
 impl <T: SampleType> FIR<T> {
@@ -143,9 +315,15 @@ impl <T: SampleType> FIR<T> {
             delay.push(T::AccType::zero());
         }
 
+        let hist = if interpolate == 1 {
+            vec![T::AccType::zero(); n_delay - 1]
+        } else {
+            Vec::new()
+        };
+
         FIR { taps, tap_idx: interpolate as isize - 1isize,
               delay, delay_idx: 0isize, leftover: 0usize,
-              decimate, interpolate }
+              decimate, interpolate, hist }
     }
 
     /// Create a new FIR from a number of taps, desired frequency response
@@ -331,6 +509,52 @@ impl <T: SampleType> FIR<T> {
         // Quit early if we have an empty input
         if x.is_empty() {
             return Vec::new();
+        }
+
+        // Fast linear-history path for non-interpolating FIR (decimate >= 1, interpolate == 1).
+        // Preserves exact left-to-right tap accumulation order (0 ULP / 0 LSB).
+        if self.interpolate == 1 {
+            assert!(self.decimate > 0);
+            assert!(self.leftover < self.decimate);
+            let ntaps = self.taps.len();
+            let prefix = ntaps - 1;
+            assert!(self.hist.len() == prefix);
+
+            self.hist.reserve(x.len());
+            unsafe {
+                let dst = self.hist.as_mut_ptr().add(prefix);
+                let src = x.as_ptr();
+                for i in 0..x.len() {
+                    T::input(src.add(i), dst.add(i));
+                }
+                self.hist.set_len(prefix + x.len());
+            }
+
+            let total_ticks = x.len() + self.leftover;
+            let ylen = total_ticks / self.decimate;
+            let mut y: Vec<T> = Vec::with_capacity(ylen);
+
+            if ylen > 0 {
+                unsafe { y.set_len(ylen) };
+                let gain = T::gain(1);
+                if self.decimate == 1 {
+                    fir_block_unit(&self.hist, &self.taps, &mut y, gain);
+                } else {
+                    let first_end = self.decimate - 1 - self.leftover;
+                    fir_block_decimate(
+                        &self.hist[first_end..],
+                        &self.taps,
+                        self.decimate,
+                        &mut y,
+                        gain,
+                    );
+                }
+            }
+
+            self.hist.copy_within(x.len()..(x.len() + prefix), 0);
+            self.hist.truncate(prefix);
+            self.leftover = total_ticks % self.decimate;
+            return y;
         }
 
         // Allocate output.
@@ -965,5 +1189,136 @@ mod tests {
         assert!((y[1] - -1.0).abs() < 1e-8);
         assert!((y[2] -  2.0).abs() < 1e-8);
         assert!((y[3] - -2.0).abs() < 1e-8);
+    }
+
+    fn reference_fir_f32(taps: &[f64], decimate: usize, x: &[f32]) -> Vec<f32> {
+        let ntaps = taps.len();
+        let mut delay = vec![0.0f64; ntaps];
+        let mut out = Vec::new();
+        let mut count = 0usize;
+        for &sample in x {
+            delay.rotate_right(1);
+            delay[0] = sample as f64;
+            count += 1;
+            if count == decimate {
+                count = 0;
+                let mut acc = 0.0f64;
+                for k in 0..ntaps {
+                    acc += delay[k] * taps[k];
+                }
+                out.push(acc as f32);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn test_fir_linear_f32_exact_parity() {
+        let taps = FIR::<f32>::lowpass(63, 0.2).taps().clone();
+        let signal: Vec<f32> = (0..512)
+            .map(|i| ((i as f32) * 0.017).sin() + 0.25 * ((i as f32) * 0.11).cos())
+            .collect();
+
+        // Check boundary lengths around 16-wide and 4-wide cutoffs.
+        for &len in &[0usize, 1, 2, 3, 4, 5, 15, 16, 17, 31, 32, 33, 62, 63, 64, 100] {
+            let expected = reference_fir_f32(&taps, 1, &signal[..len]);
+            let mut fir = FIR::<f32>::new(&taps, 1, 1);
+            let actual = fir.process(&signal[..len]);
+            assert_eq!(actual.len(), expected.len());
+            for (i, (&a, &e)) in actual.iter().zip(expected.iter()).enumerate() {
+                assert_eq!(a.to_bits(), e.to_bits(), "len={} idx={}", len, i);
+            }
+        }
+
+        // Check portable implementation vs runtime-dispatched path bit-for-bit.
+        let mut hist = vec![0.0f64; taps.len() - 1];
+        hist.extend(signal.iter().map(|&v| v as f64));
+        let mut y_portable = vec![0.0f32; signal.len()];
+        let mut y_dispatch = vec![0.0f32; signal.len()];
+        super::fir_block_unit_impl(&hist, &taps, &mut y_portable, 1.0);
+        super::fir_block_unit(&hist, &taps, &mut y_dispatch, 1.0);
+        for (i, (&a, &b)) in y_portable.iter().zip(y_dispatch.iter()).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "dispatch mismatch at {}", i);
+        }
+
+        // Check streaming chunk splits and leftovers across decimate = 1, 2, 3, 5.
+        let chunks = [0usize, 1, 2, 3, 4, 7, 15, 16, 17, 31, 32, 33, 62, 63, 64, 162];
+        for &dec in &[1usize, 2, 3, 5] {
+            let expected = reference_fir_f32(&taps, dec, &signal);
+            let mut fir = FIR::<f32>::new(&taps, dec, 1);
+            let mut streamed = Vec::new();
+            let mut off = 0usize;
+            for &c in &chunks {
+                streamed.extend(fir.process(&signal[off..off + c]));
+                off += c;
+            }
+            assert_eq!(off, signal.len());
+            assert_eq!(streamed.len(), expected.len(), "dec={}", dec);
+            for (i, (&a, &e)) in streamed.iter().zip(expected.iter()).enumerate() {
+                assert_eq!(a.to_bits(), e.to_bits(), "dec={} idx={}", dec, i);
+            }
+        }
+
+        // Check 1-tap edge case.
+        let expected_1 = reference_fir_f32(&[0.5], 1, &signal[..40]);
+        let mut fir_1 = FIR::<f32>::new(&[0.5], 1, 1);
+        let actual_1 = fir_1.process(&signal[..40]);
+        for (i, (&a, &e)) in actual_1.iter().zip(expected_1.iter()).enumerate() {
+            assert_eq!(a.to_bits(), e.to_bits(), "1-tap idx={}", i);
+        }
+    }
+
+    #[test]
+    fn test_fir_linear_complex_and_int_exact_parity() {
+        let taps_f = FIR::<f32>::lowpass(31, 0.2).taps().clone();
+        let taps_i = FIR::<i16>::lowpass(31, 0.2).taps().clone();
+        let sig_f: Vec<f32> = (0..120).map(|i| ((i as f32) * 0.05).sin()).collect();
+        let sig_cf: Vec<Complex<f32>> = (0..120)
+            .map(|i| Complex::new(((i as f32) * 0.05).sin(), ((i as f32) * 0.07).cos()))
+            .collect();
+        let sig_i: Vec<i16> = (0..120).map(|i| ((i * 17) % 1000) as i16 - 500).collect();
+
+        // Complex<f32> streaming vs reference real/imag channels
+        for &dec in &[1usize, 2, 3] {
+            let exp_re = reference_fir_f32(&taps_f, dec, &sig_f);
+            let sig_im: Vec<f32> = sig_cf.iter().map(|c| c.im).collect();
+            let exp_im = reference_fir_f32(&taps_f, dec, &sig_im);
+            let mut fir = FIR::<Complex<f32>>::new(&taps_f, dec, 1);
+            let mut out = Vec::new();
+            out.extend(fir.process(&sig_cf[..19]));
+            out.extend(fir.process(&sig_cf[19..56]));
+            out.extend(fir.process(&sig_cf[56..]));
+            assert_eq!(out.len(), exp_re.len());
+            for i in 0..out.len() {
+                assert_eq!(out[i].re.to_bits(), exp_re[i].to_bits());
+                assert_eq!(out[i].im.to_bits(), exp_im[i].to_bits());
+            }
+        }
+
+        // i16 streaming vs exact integer convolution
+        for &dec in &[1usize, 2, 3] {
+            let mut delay = vec![0i32; taps_i.len()];
+            let mut expected = Vec::new();
+            let mut count = 0usize;
+            for &s in &sig_i {
+                delay.rotate_right(1);
+                delay[0] = s as i32;
+                count += 1;
+                if count == dec {
+                    count = 0;
+                    let mut acc = 0i32;
+                    for k in 0..taps_i.len() {
+                        acc += delay[k] * taps_i[k];
+                    }
+                    expected.push((acc / (1 << 15)) as i16);
+                }
+            }
+            let mut fir = FIR::<i16>::new(&taps_i, dec, 1);
+            let mut actual = Vec::new();
+            actual.extend(fir.process(&sig_i[..19]));
+            actual.extend(fir.process(&sig_i[19..56]));
+            actual.extend(fir.process(&sig_i[56..]));
+            assert_eq!(actual, expected, "i16 dec={}", dec);
+        }
     }
 }
